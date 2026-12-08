@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fetch the ChemDraw file-format sources (BSD-3 licensed) into tools/data/chemdraw/.
+# Uses a shallow, partial, sparse checkout so only the headers, sources and property pages are downloaded.
 # Uses a shallow, partial, sparse checkout so only the headers and sources are downloaded.
 # Override the pinned commit with CHEMDRAW_REF=<sha-or-branch>.
 set -euo pipefail
@@ -20,7 +20,7 @@ if [ ! -d .git ]; then
     git remote add origin "$CHEMDRAW_URL"
 fi
 
-git sparse-checkout set --no-cone '/chemdraw/*.h' '/chemdraw/*.cpp' '/chemdraw/license.txt'
+git sparse-checkout set --no-cone '/chemdraw/*.h' '/chemdraw/*.cpp' '/chemdraw/license.txt' '/docs/properties/*.htm'
 git fetch -q --depth 1 --filter=blob:none origin "$CHEMDRAW_REF"
 git checkout -q --force FETCH_HEAD
 

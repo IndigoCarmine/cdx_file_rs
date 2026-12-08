@@ -104,7 +104,8 @@ let again = write_cdxml(&read.document);
 
 The element and attribute names, tags, value types and value names come from ChemDraw's own
 file-format sources (https://github.com/Glysade/chemdraw, BSD-3), gathered into
-`src/cdxml/table.rs`. To regenerate it:
+`src/cdxml/table.rs`. The format specification itself is published in the same repository, under
+[`docs/`](https://github.com/Glysade/chemdraw/tree/main/docs). To regenerate the table:
 
 ```bash
 ./scripts/fetch_chemdraw_sdk.sh     # or scripts/fetch_chemdraw_sdk.ps1; into tools/data/chemdraw/

@@ -5,7 +5,7 @@
 //! An element is an object (`<n>` is a Node, `<step>` a ReactionStep); an attribute is a
 //! property, its text converted to the property's binary value as the CDX specification lays it
 //! out. The element and attribute names, tags, value types and value names come from ChemDraw's
-//! own sources (with `doc/md` filling gaps), gathered into [`table`] by
+//! own sources (with the property pages beside them filling gaps), gathered into [`table`] by
 //! `tools/gen_cdxml_table.py`. A few properties are not plain attributes and are handled here:
 //!
 //! - the document's `<colortable>` and `<fonttable>` children are its ColorTable (0x0300) and
