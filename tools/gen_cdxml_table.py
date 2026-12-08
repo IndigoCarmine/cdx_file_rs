@@ -1,5 +1,5 @@
-"""Generate src/cdxml/table.rs from ChemDraw's file-format sources, with the documentation in
-doc/md filling in what the sources leave out.
+"""Generate src/cdxml/table.rs from ChemDraw's file-format sources, with the format documentation
+that ships beside them (docs/properties/*.htm) filling in what the sources leave out.
 
 The sources (https://github.com/Glysade/chemdraw, fetched by scripts/fetch_chemdraw_sdk.sh) give:
 
@@ -8,7 +8,9 @@ The sources (https://github.com/Glysade/chemdraw, fetched by scripts/fetch_chemd
 - CDXMLParser.cpp: the element name of each object;
 - CDXObject.cpp: the attribute name of each property (sCDXMLAttributeNames);
 - the XMLPutEnum tables in the other sources: the CDXML names of enumerated values, and which
-  property reads them (`case kCDXProp_X: ... sXMLY.lookup(`).
+  property reads them (`case kCDXProp_X: ... sXMLY.lookup(`);
+- docs/properties/*.htm: the data type of properties the sources leave untyped, and enumerated
+  values the sources do not list.
 
 Tag values are computed from the enums, not taken from the comments: a few comments are wrong
 (Transparent and SupersededBy are 0x0012 and 0x0013, not 0x0011 and 0x0012).
@@ -16,11 +18,11 @@ Tag values are computed from the enums, not taken from the comments: a few comme
     python tools/gen_cdxml_table.py tools/data/chemdraw/chemdraw > src/cdxml/table.rs
     python tools/gen_cdxml_table.py tools/data/chemdraw/chemdraw --check
 """
+import html
 import os
 import re
 import sys
-
-DOC = os.path.join(os.path.dirname(__file__), "..", "doc", "md")
+from html.parser import HTMLParser
 
 
 def read(path):
@@ -108,22 +110,49 @@ def xml_enums(sdk, constants):
     return {p: tables[t] for p, t in lookups.items() if tables.get(t)}, flags
 
 
-def doc_types():
-    """CDXML attribute name -> (data type, enumerated values) from the doc pages."""
-    def field(text, name):
-        m = re.search(r"^\|\s*" + re.escape(name) + r"\s*\|\s*(.*?)\s*\|", text, re.M)
-        return m.group(1).strip() if m else None
+class _Rows(HTMLParser):
+    """Collects every table row of a page as a list of cell texts."""
 
+    def __init__(self):
+        super().__init__()
+        self.rows, self.row, self.cell = [], None, None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "tr":
+            self.row = []
+        elif tag in ("td", "th") and self.row is not None:
+            self.cell = []
+
+    def handle_endtag(self, tag):
+        if tag in ("td", "th") and self.cell is not None:
+            self.row.append(" ".join("".join(self.cell).split()))
+            self.cell = None
+        elif tag == "tr" and self.row is not None:
+            self.rows.append(self.row)
+            self.row = None
+
+    def handle_data(self, data):
+        if self.cell is not None:
+            self.cell.append(data)
+
+
+def doc_types(sdk):
+    """CDXML attribute name -> (data type, enumerated values) from the property pages."""
+    d = os.path.join(sdk, "..", "docs", "properties")
     out = {}
-    d = os.path.join(DOC, "properties")
     for f in sorted(os.listdir(d)):
-        text = read(os.path.join(d, f))
-        name = field(text, "CDXML Name:")
-        m = re.match(r"\[?([A-Za-z0-9]+)", field(text, "Data Size:") or "")
+        if not f.endswith(".htm"):
+            continue
+        parser = _Rows()
+        parser.feed(html.unescape(read(os.path.join(d, f))))
+        fields = {r[0]: r[1] for r in parser.rows if len(r) >= 2}
+        name = fields.get("CDXML Name:")
         if not name:
             continue
-        vals = [(int(v.group(1), 0), v.group(2)) for v in re.finditer(
-            r"^\|\s*(-?\d+|0x[0-9A-Fa-f]+)\s*\|\s*([A-Za-z][A-Za-z0-9_]*)\s*\|", text, re.M)]
+        m = re.match(r"([A-Za-z0-9]+)", fields.get("Data Size:", ""))
+        vals = [(int(r[0], 0), r[1]) for r in parser.rows
+                if len(r) >= 2 and re.fullmatch(r"-?\d+|0x[0-9A-Fa-f]+", r[0])
+                and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", r[1])]
         out.setdefault(name, (m.group(1) if m else None, vals))
     return out
 
@@ -156,7 +185,7 @@ SUPPLEMENT_TYPES = {
     "kCDXProp_RLogic_Occurrence": "RawString",
     "kCDXProp_RLogic_IfThenGroup": "RawString",
     "kCDXProp_RLogic_RestH": "CDXBooleanImplied",
-    # Comments that disagree with how the property is read (and with doc/md).
+    # Comments that disagree with how the property is read (and with the docs).
     "kCDXProp_Bracket_RepeatCount": "FLOAT64",
     "kCDXProp_RelationValue": "FLOAT64",
     "kCDXProp_PageDefinition": "UINT8",
@@ -198,7 +227,7 @@ def build(sdk):
     attrs = attribute_names(sdk)
     enum_values, flag_props = xml_enums(sdk, constants)
     enum_values.update(SUPPLEMENT_VALUES)
-    docs = doc_types()
+    docs = doc_types(sdk)
     props, untyped = [], []
     for const, name in attrs.items():
         if const in SPECIAL or const not in constants:
@@ -245,11 +274,11 @@ if __name__ == "__main__":
     objects, props, untyped, flags = build(sys.argv[1])
     if "--check" in sys.argv:
         sdk = sys.argv[1]
-        constants, docs = enums(read(os.path.join(sdk, "CDXConstants.h"))), doc_types()
+        constants, docs = enums(read(os.path.join(sdk, "CDXConstants.h"))), doc_types(sdk)
         for const, name in sorted(attribute_names(sdk).items()):
             ty, doc_ty = constants.get(const, (0, None))[1], docs.get(name, (None,))[0]
             if ty and doc_ty and KINDS.get(ty) != KINDS.get(doc_ty) and const not in SUPPLEMENT_TYPES:
-                print(f"type differs from doc/md: {name} {const} {ty} (doc: {doc_ty})")
+                print(f"type differs from the docs: {name} {const} {ty} (doc: {doc_ty})")
         for const, name, ty in untyped:
             print(f"left out (no usable type): {name} {const} {ty}")
         print(f"{len(objects)} objects, {len(props)} properties, {len(untyped)} left out")

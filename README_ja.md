@@ -201,7 +201,8 @@ cargo test --test rdkit_cdxml_test -- --nocapture
 `tests/cdxml_cdx_pairs_test.rs` は `sample_cdxml/X.cdxml` が ChemDraw の保存した `sample_cdx/X.cdx` と同じ内容に読めることを確認します。
 
 CDXML の要素名・属性名・タグ・値の型・列挙名は ChemDraw 自身のファイル形式ソース
-（https://github.com/Glysade/chemdraw, BSD-3）から `src/cdxml/table.rs` に生成しています。再生成:
+（https://github.com/Glysade/chemdraw, BSD-3）から `src/cdxml/table.rs` に生成しています。
+ファイル形式の仕様書も同じリポジトリの [`docs/`](https://github.com/Glysade/chemdraw/tree/main/docs) で公開されています。再生成:
 
 ```bash
 ./scripts/fetch_chemdraw_sdk.sh     # Windows では scripts/fetch_chemdraw_sdk.ps1（tools/data/chemdraw/ へ）
