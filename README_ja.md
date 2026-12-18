@@ -211,7 +211,9 @@ python tools/gen_cdxml_table.py tools/data/chemdraw/chemdraw > src/cdxml/table.r
 
 ## ライセンス
 
-このプロジェクトは[GNU Lesser General Public License v3.0](LICENSE)（LGPL-3.0）の下でライセンスされています。
+このプロジェクトは [MIT](LICENSE-MIT) または [Apache-2.0](LICENSE-APACHE) のどちらか好きな方（MIT OR Apache-2.0）の下でライセンスされています。
+
+`src/cdxml/table.rs` は ChemDraw のファイル形式のソース（[Glysade/chemdraw](https://github.com/Glysade/chemdraw)）から生成しています。このソースは BSD 3-Clause ライセンス（Copyright (c) 1986-2025, CambridgeSoft Corp, Revvity Inc and others）で公開されています。
 
 ## コントリビューション
 

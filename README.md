@@ -234,7 +234,11 @@ wrote as `sample_cdx/X.cdx`.
 
 ## License
 
-This project is licensed under the [GNU Lesser General Public License v3.0](LICENSE) (LGPL-3.0).
+This project is licensed under the either of [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option (MIT OR Apache-2.0).
+
+`src/cdxml/table.rs` is generated from ChemDraw's file-format sources
+([Glysade/chemdraw](https://github.com/Glysade/chemdraw)), which are released under the BSD 3-Clause
+license (Copyright (c) 1986-2025, CambridgeSoft Corp, Revvity Inc and others).
 
 ## Contributing
 
